@@ -41,7 +41,7 @@
   </g>
 </svg>`;
 
-  const QUIPS = ["Ehi, sono qui.", "Vuoi fare due chiacchiere?", "Chiedimi pure qualcosa."];
+  const QUIPS = window.AuriI18n ? window.AuriI18n.t("quips") : ["Hey, I'm here."];
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   function situationQuote() {
     if (!window.AuraQuotes) return null;
@@ -614,7 +614,7 @@
     // A short hello once per session.
     if (!sessionStorage.getItem("auraAvatarHello")) {
       sessionStorage.setItem("auraAvatarHello", "1");
-      setTimeout(() => { act("wink", 1300); const hq = (window.AuraQuotes ? window.AuraQuotes.get("hello", { force: true }) : null); say("Ciao, sono Auri." + (hq ? "\n" + hq : ""), 5200); }, 2200);
+      setTimeout(() => { act("wink", 1300); const hq = (window.AuraQuotes ? window.AuraQuotes.get("hello", { force: true }) : null); say((window.AuriI18n ? window.AuriI18n.t("hello") : "Hi, I'm Auri.") + (hq ? "\n" + hq : ""), 5200); }, 2200);
     }
   }
 

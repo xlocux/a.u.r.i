@@ -1,68 +1,73 @@
 <!DOCTYPE html>
-<html lang="it" data-avatar-voice="2"><head><meta charset="utf-8">
+<html lang="en" data-avatar-voice="2"><head><meta charset="utf-8">
 <link rel="stylesheet" href="ai-avatar.css"><link rel="stylesheet" href="app.css">
 </head><body data-corner="br">
 <div id="panel" hidden>
   <div id="log"></div>
-  <div id="login" hidden><button id="loginBtn">Login DeepSeek</button></div>
-  <form id="form"><input id="input" autocomplete="off" placeholder="Scrivi ad Auri…"><button>↵</button></form>
+  <div id="login" hidden><button id="loginBtn" data-i18n="login.btn"></button></div>
+  <form id="form"><input id="input" autocomplete="off" data-i18n-ph="chat.ph"><button>↵</button></form>
 </div>
-<div id="settings" hidden role="dialog" aria-label="Impostazioni di Auri">
-  <div class="s-head"><b>Impostazioni di Auri</b><button id="closeSettings" title="Chiudi (Esc)">✕</button></div>
+<div id="settings" hidden role="dialog">
+  <div class="s-head"><b data-i18n="set.heading"></b><button id="closeSettings" data-i18n-title="set.close">✕</button></div>
   <div class="tabs">
-    <button data-tab="general" class="on">Generale</button><button data-tab="voice">Voce</button>
-    <button data-tab="content">Contenuti</button><button data-tab="keys">Scorciatoie e funzioni</button>
+    <button data-tab="general" class="on" data-i18n="tab.general"></button><button data-tab="voice" data-i18n="tab.voice"></button>
+    <button data-tab="content" data-i18n="tab.content"></button><button data-tab="keys" data-i18n="tab.keys"></button>
   </div>
   <div class="s-body">
     <section data-tab="general">
-      <h4>Carattere: <span id="levelLabel"></span></h4>
+      <h4><span data-i18n="g.char"></span>: <span id="levelLabel"></span></h4>
       <input id="level" type="range" min="0" max="4" step="1">
-      <div class="scale"><span>Silenziosa</span><span>Tranquilla</span><span>Equilibrata</span><span>Chiacchierona</span><span>Psicopatica</span></div>
-      <h4>Posizione sullo schermo</h4>
-      <div class="row corners"><button data-corner="tl">In alto a sinistra</button><button data-corner="tr">In alto a destra</button><button data-corner="bl">In basso a sinistra</button><button data-corner="br">In basso a destra</button></div>
-      <h4>Monitor</h4>
+      <div class="scale"><span data-i18n="lvl.0"></span><span data-i18n="lvl.1"></span><span data-i18n="lvl.2"></span><span data-i18n="lvl.3"></span><span data-i18n="lvl.4"></span></div>
+      <h4 data-i18n="g.lang"></h4>
+      <div class="row"><select id="langSelect"><option value="en">English</option><option value="it">Italiano</option></select></div>
+      <h4 data-i18n="g.pos"></h4>
+      <div class="row corners"><button data-corner="tl" data-i18n="c.tl"></button><button data-corner="tr" data-i18n="c.tr"></button><button data-corner="bl" data-i18n="c.bl"></button><button data-corner="br" data-i18n="c.br"></button></div>
+      <h4 data-i18n="g.mon"></h4>
       <div class="row" id="displays"></div>
-      <div class="muted">Auri sta su un monitor alla volta: scegli quello su cui lavori.</div>
-      <h4>Comportamento</h4>
-      <label class="check"><input id="autostart" type="checkbox"> Avvia con Windows <span class="muted" id="autostartNote"></span></label>
-      <label class="check"><input id="reactionsOn" type="checkbox"> Commenta i programmi che uso</label>
+      <div class="muted" data-i18n="g.monNote"></div>
+      <h4 data-i18n="g.beh"></h4>
+      <label class="check"><input id="autostart" type="checkbox"> <span data-i18n="g.autostart"></span> <span class="muted" id="autostartNote"></span></label>
+      <label class="check"><input id="reactionsOn" type="checkbox"> <span data-i18n="g.react"></span></label>
     </section>
     <section data-tab="voice" hidden>
       <div id="auriVoiceSlot"></div>
     </section>
     <section data-tab="content" hidden>
-      <h4>Repo di gag e frasi</h4>
-      <div class="muted">Auri scarica gag e frasi da qui all'avvio e ogni 6 ore. Fai il fork di <b>xlocux/auri-content</b> per personalizzarle.</div>
-      <div class="row"><input id="repo" type="text" placeholder="utente/repo  o  gitlab:gruppo/repo"><input id="ref" type="text" placeholder="tag o commit" style="max-width:130px"></div>
-      <div class="row"><button id="repoBtn">Salva e aggiorna ora</button><span id="repoMsg" class="muted"></span></div>
-      <div class="muted warn">Le gag sono codice JavaScript eseguito in Auri: usa solo repo di cui ti fidi, meglio con un tag o commit fisso.</div>
+      <h4 data-i18n="ct.title"></h4>
+      <div class="muted" data-i18n-html="ct.note"></div>
+      <div class="row"><input id="repo" type="text" data-i18n-ph="ct.ph"><input id="ref" type="text" data-i18n-ph="ct.ref" style="max-width:130px"></div>
+      <div class="row"><button id="repoBtn" data-i18n="ct.save"></button><span id="repoMsg" class="muted"></span></div>
+      <label class="check"><input id="autoApprove" type="checkbox"> <span data-i18n="ct.auto"></span></label>
+      <div class="muted warn" data-i18n="ct.warn"></div>
     </section>
     <section data-tab="keys" hidden>
-      <h4>Scorciatoia globale</h4>
-      <div class="row"><input id="hotkey" type="text" placeholder="Control+Alt+A"><button id="hotkeyBtn">Imposta</button><span id="hotkeyMsg" class="muted"></span></div>
-      <div class="muted">Apre la chat da qualsiasi programma. Formato: Control+Alt+A, Shift+F9…</div>
-      <h4>Come si usa Auri</h4>
+      <h4 data-i18n="k.hot"></h4>
+      <div class="row"><input id="hotkey" type="text" data-i18n-ph="k.hotPh"><button id="hotkeyBtn" data-i18n="k.hotBtn"></button><span id="hotkeyMsg" class="muted"></span></div>
+      <div class="muted" data-i18n="k.hotNote"></div>
+      <h4 data-i18n="k.usage"></h4>
       <table class="keys">
-        <tr><td>Scorciatoia globale</td><td>apre la chat</td></tr>
-        <tr><td>Doppio click su Auri</td><td>lancia una gag subito</td></tr>
-        <tr><td>Click ripetuti su Auri</td><td>al quarto di fila fa una scenata</td></tr>
-        <tr><td>Trascina Auri</td><td>si ribella (elastico, scivolosa, pesante, morde)</td></tr>
-        <tr><td>Icona nella tray</td><td>chat, sposta Auri, login DeepSeek, nuova conversazione, esci</td></tr>
-        <tr><td>Esc</td><td>chiude questa finestra</td></tr>
+        <tr><td data-i18n="k.r1a"></td><td data-i18n="k.r1b"></td></tr>
+        <tr><td data-i18n="k.r2a"></td><td data-i18n="k.r2b"></td></tr>
+        <tr><td data-i18n="k.r3a"></td><td data-i18n="k.r3b"></td></tr>
+        <tr><td data-i18n="k.r4a"></td><td data-i18n="k.r4b"></td></tr>
+        <tr><td data-i18n="k.r5a"></td><td data-i18n="k.r5b"></td></tr>
+        <tr><td data-i18n="k.r6a"></td><td data-i18n="k.r6b"></td></tr>
       </table>
-      <h4>Funzioni</h4>
-      <div class="row"><button id="fnReset">Nuova conversazione</button><button id="fnLogin">Login DeepSeek</button></div>
-      <div class="row"><select id="gagSelect"></select><button id="gagRun">Lancia gag</button><button id="gagRandom">A caso</button></div>
+      <h4 data-i18n="k.fn"></h4>
+      <div class="row"><button id="fnReset" data-i18n="k.reset"></button><button id="fnLogin" data-i18n="k.login"></button></div>
+      <div class="row"><select id="gagSelect"></select><button id="gagRun" data-i18n="k.run"></button><button id="gagRandom" data-i18n="k.rand"></button></div>
       <div id="fnMsg" class="muted"></div>
     </section>
   </div>
 </div>
 <div id="dock">
-  <button id="chatBtn" title="Chat">💬</button><button id="gearBtn" title="Impostazioni">⚙</button>
+  <button id="chatBtn" data-i18n-title="chat.title">💬</button><button id="gearBtn" data-i18n-title="set.title">⚙</button>
   <div id="head" data-ai-avatar></div>
 </div>
-<script src="avatar-quotes.js"></script><script src="ai-avatar.js"></script>
+<script src="i18n.js"></script><script src="avatar-quotes.js"></script><script src="ai-avatar.js"></script>
 <script src="avatar-antics.js"></script><script src="avatar-tantrums.js"></script><script src="avatar-mood.js"></script>
 <script src="avatar-drag.js"></script><script src="avatar-voice.js"></script><script src="avatar-voice-ui.js"></script>
-<script src="avatar-gags.js"></script><script src="app.js"></script><script src="reactions.js"></script>
+<script src="avatar-gags.js"></script><script src="reactions.js"></script>
+<!-- Last and as a module: it claims the bridge before any downloaded gag runs, and nothing else can reach it. -->
+<script type="module" src="app.js"></script>
 </body></html>

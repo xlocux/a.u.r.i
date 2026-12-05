@@ -29,7 +29,15 @@
     const remote = await fetchJson("/remote/manifest.json"); // the only source of gags and phrases: the auri-content repo (src/content.js)
     if (!remote) return;
     const manifest = { ...remote, packs: (remote.packs || []).map((p) => ({ ...p, base: "/remote/gags/" })) };
-    if (remote?.quotes && window.AuraQuotes?.extend) { const q = await fetchJson("/remote/" + remote.quotes); if (q) window.AuraQuotes.extend(q); }
+    // quotes: one file, or one per language ({"en": "quotes.json", "it": "quotes.it.json"}); English first, then the language on top
+    const files = typeof remote.quotes === "string" ? { en: remote.quotes } : remote.quotes || {};
+    const lang = window.AuriI18n ? window.AuriI18n.lang() : "en";
+    if (window.AuraQuotes?.extend) {
+      const base = files.en && await fetchJson("/remote/" + files.en);
+      if (base) window.AuraQuotes.extend(base);
+      const own = lang !== "en" && files[lang] && await fetchJson("/remote/" + files[lang]);
+      if (own) window.AuraQuotes.extend(own, { replace: true });
+    }
     const api = window.AuraAvatar;
     if (!api || !api.registerAntic) return;
     // Wrap registration so the kill-switch applies to every pack.

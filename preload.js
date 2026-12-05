@@ -1,23 +1,21 @@
 "use strict";
 const { contextBridge, ipcRenderer } = require("electron");
 
-contextBridge.exposeInMainWorld("auri", {
-  send: (prompt) => ipcRenderer.invoke("chat:send", prompt),
-  reset: () => ipcRenderer.invoke("chat:reset"),
-  login: () => ipcRenderer.invoke("login:start"),
-  loginStatus: () => ipcRenderer.invoke("login:status"),
-  contentGet: () => ipcRenderer.invoke("content:get"),
-  contentSet: (repo, ref) => ipcRenderer.invoke("content:set", repo, ref),
-  autostartGet: () => ipcRenderer.invoke("autostart:get"),
-  autostartSet: (on) => ipcRenderer.invoke("autostart:set", on),
-  hotkeyGet: () => ipcRenderer.invoke("hotkey:get"),
-  hotkeySet: (acc) => ipcRenderer.invoke("hotkey:set", acc),
-  onSettings: (cb) => ipcRenderer.on("ui:settings", cb),
-  displaysGet: () => ipcRenderer.invoke("displays:get"),
-  displaysSet: (id) => ipcRenderer.invoke("displays:set", id),
-  setHit: (on) => ipcRenderer.send("ui:hit", on),
-  onFocus: (cb) => ipcRenderer.on("desktop:focus", (_e, f) => cb(f)),
-  onContentUpdated: (cb) => ipcRenderer.on("content:updated", cb),
-  onToggle: (cb) => ipcRenderer.on("ui:toggle", cb),
-  onCorner: (cb) => ipcRenderer.on("ui:corner", (_e, c) => cb(c))
-});
+// The page gets ONE function, claim(), that hands the API to the first caller only. Auri's own script (a module that
+// runs before any downloaded gag) claims it and keeps it in a closure; code that arrives later gets null.
+// This is a second line of defense: the main process also checks that IPC comes from our own page, blocks all
+// network except our local server, and asks the user before any new gag script runs (see main.js, docs/SECURITY.md).
+const invoke = (ch) => (...a) => ipcRenderer.invoke(ch, ...a);
+const on = (ch) => (cb) => ipcRenderer.on(ch, (_e, ...a) => cb(...a));
+const api = {
+  send: invoke("chat:send"), reset: invoke("chat:reset"), login: invoke("login:start"), loginStatus: invoke("login:status"),
+  contentGet: invoke("content:get"), contentSet: invoke("content:set"), contentSetAuto: invoke("content:setAuto"),
+  autostartGet: invoke("autostart:get"), autostartSet: invoke("autostart:set"),
+  hotkeyGet: invoke("hotkey:get"), hotkeySet: invoke("hotkey:set"),
+  displaysGet: invoke("displays:get"), displaysSet: invoke("displays:set"), langSet: invoke("lang:set"),
+  setHit: (hit) => ipcRenderer.send("ui:hit", Boolean(hit)),
+  onFocus: on("desktop:focus"), onContentUpdated: on("content:updated"), onToggle: on("ui:toggle"),
+  onCorner: on("ui:corner"), onSettings: on("ui:settings")
+};
+let claimed = false;
+contextBridge.exposeInMainWorld("auri", { claim() { if (claimed) return null; claimed = true; return api; } });

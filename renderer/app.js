@@ -1,8 +1,20 @@
-"use strict";
+// Auri's own UI logic. A module on purpose: its variables (above all the bridge) are not reachable by other scripts,
+// including downloaded gag packs, which load later. See docs/SECURITY.md.
+const bridge = window.auri.claim();
 const $ = (id) => document.getElementById(id);
+const I = window.AuriI18n;
+const t = I.t;
 const fire = (type) => window.dispatchEvent(new CustomEvent("aura:ai", { detail: { type } }));
-const LEVELS = ["Silenziosa", "Tranquilla", "Equilibrata", "Chiacchierona", "Psicopatica"];
 let busy = false;
+
+// Sensitive actions need a real person: a trusted (browser-made) click/keypress just before. Scripts cannot fake isTrusted.
+let lastHuman = 0;
+for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, (e) => { if (e.isTrusted) lastHuman = Date.now(); }, true);
+const human = (e) => (e ? e.isTrusted : true) && Date.now() - lastHuman < 800;
+
+bridge.langSet(I.lang());
+window.addEventListener("auri:lang", () => bridge.langSet(I.lang()));
+bridge.onFocus((f) => window.dispatchEvent(new CustomEvent("auri:focus", { detail: f })));
 
 function add(cls, text) {
   const d = document.createElement("div");
@@ -19,21 +31,21 @@ function togglePanel(id) {
 }
 $("chatBtn").addEventListener("click", () => togglePanel("panel"));
 $("gearBtn").addEventListener("click", () => togglePanel("settings"));
-window.auri.onToggle(() => { $("settings").hidden = true; $("panel").hidden = false; $("input").focus(); });
-window.auri.onSettings(() => { $("panel").hidden = true; $("settings").hidden = false; onSettingsOpen(); });
+bridge.onToggle(() => { $("settings").hidden = true; $("panel").hidden = false; $("input").focus(); });
+bridge.onSettings(() => { $("panel").hidden = true; $("settings").hidden = false; onSettingsOpen(); });
 $("closeSettings").addEventListener("click", () => { $("settings").hidden = true; });
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") $("settings").hidden = true; });
 
-// Corner of the screen Auri lives in (tray menu > Sposta Auri).
+// Corner of the screen Auri lives in (tray menu > Move Auri, or Settings).
 const setCorner = (c) => { document.body.dataset.corner = c; localStorage.setItem("auri.corner", c); };
 setCorner(localStorage.getItem("auri.corner") || "br");
-window.auri.onCorner(setCorner);
+bridge.onCorner(setCorner);
 
 // Personality: 0 silent .. 4 psychopathic. The avatar code reads it from <html data-avatar-voice>.
 function setLevel(v) {
   const n = Math.max(0, Math.min(4, Number(v) || 0));
   document.documentElement.dataset.avatarVoice = String(n);
-  $("level").value = n; $("levelLabel").textContent = LEVELS[n];
+  $("level").value = n; $("levelLabel").textContent = t("lvl." + n);
   localStorage.setItem("auri.level", String(n));
 }
 setLevel(localStorage.getItem("auri.level") ?? 2);
@@ -43,15 +55,15 @@ $("level").addEventListener("input", () => setLevel($("level").value));
 let hit = false;
 window.addEventListener("mousemove", (e) => {
   const now = Boolean(e.target.closest("#dock, #panel, #settings, .ai-avatar-bubble"));
-  if (now !== hit) { hit = now; window.auri.setHit(now); }
+  if (now !== hit) { hit = now; bridge.setHit(now); }
 });
 
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const text = $("input").value.trim();
-  if (!text || busy) return;
+  if (!text || busy || !human()) return; // a script cannot submit the chat for you
   $("input").value = ""; busy = true; add("me", text); fire("thinking");
-  const r = await window.auri.send(text);
+  const r = await bridge.send(text);
   busy = false;
   if (r.ok) {
     add("bot", r.text); fire("reply");
@@ -59,68 +71,61 @@ $("form").addEventListener("submit", async (e) => {
   } else { add("err", r.error); fire("error"); $("login").hidden = !r.needsLogin; }
 });
 
-$("loginBtn").addEventListener("click", async () => {
-  add("bot", "Apro il browser: accedi a DeepSeek, il resto lo faccio io.");
-  await window.auri.login();
-  const t = setInterval(async () => {
-    const s = await window.auri.loginStatus();
+async function startLogin() {
+  add("bot", t("m.loginOpen"));
+  await bridge.login();
+  const timer = setInterval(async () => {
+    const s = await bridge.loginStatus();
     if (s.status === "waiting") return;
-    clearInterval(t);
+    clearInterval(timer);
     add(s.status === "captured" ? "bot" : "err", s.message);
-    if (s.status === "captured") { $("login").hidden = true; window.auri.reset(); }
+    if (s.status === "captured") { $("login").hidden = true; bridge.reset(); }
   }, 1500);
-});
-
-// Remote content repo (gags + phrases). Saved, synced, then the page reloads so the packs load.
-window.auri.contentGet().then(({ repo, ref }) => { $("repo").value = repo; $("ref").value = ref; });
-$("repoBtn").addEventListener("click", async () => {
-  $("repoMsg").textContent = "Scarico…";
-  const r = await window.auri.contentSet($("repo").value, $("ref").value);
-  if (r.ok) location.reload(); else $("repoMsg").textContent = r.error;
-});
-
-// New remote content downloaded in the background: reload once the chat/settings are closed, so nothing is lost.
-let pendingReload = false;
-const idle = () => $("panel").hidden && $("settings").hidden;
-const reloadIfIdle = () => { if (pendingReload && idle()) location.reload(); };
-window.auri.onContentUpdated(() => { pendingReload = true; reloadIfIdle(); });
-for (const id of ["chatBtn", "gearBtn"]) $(id).addEventListener("click", () => setTimeout(reloadIfIdle, 0));
+}
+$("loginBtn").addEventListener("click", (e) => { if (human(e)) startLogin(); });
 
 // ── Settings window ──
 for (const tab of document.querySelectorAll(".tabs button")) tab.addEventListener("click", () => {
-  document.querySelectorAll(".tabs button").forEach((t) => t.classList.toggle("on", t === tab));
+  document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b === tab));
   document.querySelectorAll("#settings section").forEach((s) => { s.hidden = s.dataset.tab !== tab.dataset.tab; });
 });
 for (const b of document.querySelectorAll(".corners button")) b.addEventListener("click", () => setCorner(b.dataset.corner));
+$("langSelect").addEventListener("change", (e) => { if (human(e)) I.set($("langSelect").value); });
 
 async function onSettingsOpen() {
-  const a = await window.auri.autostartGet();
-  $("autostart").checked = a.enabled; $("autostart").disabled = !a.available;
-  $("autostartNote").textContent = a.dev ? "(da sorgente: avvia questo progetto con Electron)" : "";
+  $("langSelect").value = I.lang();
+  const a = await bridge.autostartGet();
+  $("autostart").checked = a.enabled;
+  $("autostartNote").textContent = a.dev ? t("g.autostartDev") : "";
   $("reactionsOn").checked = localStorage.getItem("auri.reactions") !== "off";
-  const hk = await window.auri.hotkeyGet();
+  const hk = await bridge.hotkeyGet();
   $("hotkey").value = hk;
-  $("hotkeyMsg").textContent = hk ? "" : "Nessuna scorciatoia attiva: quella predefinita è occupata da un altro programma, scegline una.";
-  const d = await window.auri.displaysGet();
+  $("hotkeyMsg").textContent = hk ? "" : t("m.hotNone");
+  const d = await bridge.displaysGet();
   $("displays").innerHTML = "";
   for (const m of d.list) {
     const b = document.createElement("button");
     b.textContent = m.label; b.className = m.id === d.current ? "on" : "";
-    b.addEventListener("click", async () => { await window.auri.displaysSet(m.id); });
+    b.addEventListener("click", async (e) => { if (human(e)) { await bridge.displaysSet(m.id); onSettingsOpen(); } });
     $("displays").append(b);
   }
+  const c = await bridge.contentGet();
+  $("repo").value = c.repo; $("ref").value = c.ref;
+  $("autoApprove").checked = c.autoApprove; $("autoApprove").disabled = !c.official;
   const gags = (window.AuraAvatar?.antics || []).slice().sort();
   $("gagSelect").innerHTML = gags.map((g) => '<option value="' + g + '">' + g + "</option>").join("");
 }
-$("autostart").addEventListener("change", async () => { $("autostart").checked = await window.auri.autostartSet($("autostart").checked); });
+$("autostart").addEventListener("change", async (e) => { if (human(e)) $("autostart").checked = await bridge.autostartSet($("autostart").checked); });
 $("reactionsOn").addEventListener("change", () => localStorage.setItem("auri.reactions", $("reactionsOn").checked ? "on" : "off"));
-$("hotkeyBtn").addEventListener("click", async () => {
-  const ok = await window.auri.hotkeySet($("hotkey").value.trim());
-  $("hotkeyMsg").textContent = ok ? "Fatto." : "Scorciatoia non valida o già in uso.";
-  if (!ok) $("hotkey").value = await window.auri.hotkeyGet();
+$("autoApprove").addEventListener("change", (e) => { if (human(e)) bridge.contentSetAuto($("autoApprove").checked); });
+$("hotkeyBtn").addEventListener("click", async (e) => {
+  if (!human(e)) return;
+  const ok = await bridge.hotkeySet($("hotkey").value.trim());
+  $("hotkeyMsg").textContent = ok ? t("m.hotOk") : t("m.hotBad");
+  if (!ok) $("hotkey").value = await bridge.hotkeyGet();
 });
-$("fnReset").addEventListener("click", async () => { await window.auri.reset(); $("log").textContent = ""; $("fnMsg").textContent = "Conversazione azzerata."; });
-$("fnLogin").addEventListener("click", () => { $("settings").hidden = true; $("panel").hidden = false; $("loginBtn").click(); });
+$("fnReset").addEventListener("click", async (e) => { if (!human(e)) return; await bridge.reset(); $("log").textContent = ""; $("fnMsg").textContent = t("m.reset"); });
+$("fnLogin").addEventListener("click", (e) => { if (!human(e)) return; $("settings").hidden = true; $("panel").hidden = false; startLogin(); });
 // A gag plays on the whole screen: close the window first so it is not hidden behind it.
 function playGag(name) {
   if (!name || !window.AuraAvatar?.antic) return;
@@ -129,3 +134,21 @@ function playGag(name) {
 }
 $("gagRun").addEventListener("click", () => playGag($("gagSelect").value));
 $("gagRandom").addEventListener("click", () => { const l = window.AuraAvatar?.antics || []; playGag(l[Math.floor(Math.random() * l.length)]); });
+
+// Remote content repo (gags + phrases). Main asks you to confirm a new repo and to approve any new gag script.
+$("repoBtn").addEventListener("click", async (e) => {
+  if (!human(e)) return;
+  $("repoMsg").textContent = t("ct.downloading");
+  const r = await bridge.contentSet($("repo").value, $("ref").value);
+  $("repoMsg").textContent = r.ok ? "" : r.error;
+  if (r.ok && r.changed) location.reload();
+});
+
+// New remote content downloaded in the background: reload once the chat/settings are closed, so nothing is lost.
+let pendingReload = false;
+const idle = () => $("panel").hidden && $("settings").hidden;
+const reloadIfIdle = () => { if (pendingReload && idle()) location.reload(); };
+bridge.onContentUpdated(() => { pendingReload = true; reloadIfIdle(); });
+for (const id of ["chatBtn", "gearBtn", "closeSettings"]) $(id).addEventListener("click", () => setTimeout(reloadIfIdle, 0));
+
+I.apply();

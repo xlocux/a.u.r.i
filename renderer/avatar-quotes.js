@@ -22,6 +22,7 @@
   const pickOf = (list) => list[Math.floor(Math.random() * list.length)];
   let lastNick = "";
   function nick() {
+    if (customNicks && customNicks.length) { let c; do { c = pickOf(customNicks); } while (c === lastNick && customNicks.length > 1); lastNick = c; return c; }
     let n;
     do { n = NICK_TEMPLATES[Math.floor(Math.random() * NICK_TEMPLATES.length)](); } while (n === lastNick);
     lastNick = n;
@@ -62,10 +63,19 @@
     return line;
   }
 
-  // Remote phrases: plain strings only, merged into the existing pools.
-  function extend({ pools = {}, rude: rudePools = {} } = {}) {
-    const merge = (target, src) => { for (const [k, v] of Object.entries(src)) if (Array.isArray(v)) target[k] = (target[k] || []).concat(v.filter((s) => typeof s === "string" && s.length < 300)); };
+  // Remote phrases: plain strings only (validated again in the main process), merged into the pools. replace: true swaps a
+  // pool for the language file's version instead of adding to it; nicks replaces the built-in (English) nickname generator.
+  let customNicks = null;
+  function extend({ pools = {}, rude: rudePools = {}, nicks } = {}, { replace = false } = {}) {
+    const merge = (target, src) => {
+      for (const [k, v] of Object.entries(src)) {
+        if (!Array.isArray(v)) continue;
+        const lines = v.filter((s) => typeof s === "string" && s.length < 300);
+        target[k] = replace ? lines : (target[k] || []).concat(lines);
+      }
+    };
     merge(POOLS, pools); merge(RUDE, rudePools); bags.clear();
+    if (Array.isArray(nicks) && nicks.length) customNicks = nicks.filter((s) => typeof s === "string" && s.length < 60);
   }
 
   window.AuraQuotes = { get, nick, rude, extend, has: (key) => Boolean(POOLS[key] || RUDE[key]) };

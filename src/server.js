@@ -8,6 +8,11 @@ const { sendFile, sendJson, contentType } = require("./http-utils");
 const { contentDir } = require("./content");
 const voiceRoutes = require("./voice/routes");
 
+// Pages may only load our own scripts and talk to this same server; nothing inline-executable, no frames/objects/forms.
+// (style 'unsafe-inline': the avatar animates through inline styles.) The main process also blocks all other hosts.
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; " +
+  "connect-src 'self'; font-src 'self' data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'";
+
 const ROOT = path.join(__dirname, "..", "renderer");
 
 function start() {
@@ -25,7 +30,7 @@ function start() {
         const rel = remote ? url.pathname.slice("/remote".length) : url.pathname === "/" ? "/index.html" : url.pathname;
         const file = path.join(base, path.normalize(decodeURIComponent(rel)));
         if (!file.startsWith(base + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); return res.end(); }
-        sendFile(res, file, { "Cache-Control": "no-cache" });
+        sendFile(res, file, { "Cache-Control": "no-cache", "Content-Security-Policy": CSP, "Referrer-Policy": "no-referrer" });
       } catch (e) {
         if (!res.headersSent) sendJson(res, { error: e.message }, e.statusCode || 500);
       }

@@ -5,32 +5,82 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-process.env.AURI_DATA = fs.mkdtempSync(path.join(os.tmpdir(), "auri-content-"));
 const { store } = require("../src/settings");
 const content = require("../src/content");
+const { scanPack } = require("../src/content-guard");
 
+const fresh = () => { process.env.AURI_DATA = fs.mkdtempSync(path.join(os.tmpdir(), "auri-content-")); };
 const urls = [];
-const serve = (files) => { globalThis.fetch = async (url) => { urls.push(url); const f = url.split("/main/")[1]; return f in files ? { ok: true, status: 200, text: async () => files[f] } : { ok: false, status: 404 }; }; };
-const cfg = (repo) => store.saveAiSettings({ contentRepo: repo, contentRef: "main" });
+const serve = (files) => { globalThis.fetch = async (url) => { urls.push(url); const f = url.split(/\/(?:main|v1)\//)[1]; return f in files ? { ok: true, status: 200, url, text: async () => files[f] } : { ok: false, status: 404 }; }; };
+const cfg = (repo, extra = {}) => store.saveAiSettings({ contentRepo: repo, contentRef: "main", ...extra });
+const repoFiles = (js = "//x", extra = {}) => ({
+  "manifest.json": JSON.stringify({ quotes: { en: "quotes.json" }, packs: [{ id: "x", file: "x.js" }] }),
+  "gags/x.js": js, "quotes.json": JSON.stringify({ pools: { hello: ["Hi"] } }), ...extra
+});
+const live = (f) => fs.existsSync(path.join(content.contentDir(), f));
 
-test("scarica manifest, pack e frasi nella cache", async () => {
-  cfg("me/auri-content");
-  serve({ "manifest.json": JSON.stringify({ quotes: "quotes.json", packs: [{ id: "x", file: "x.js" }] }), "gags/x.js": "//x", "quotes.json": "{}" });
+test("un pack nuovo NON va live da solo: resta in attesa di approvazione", async () => {
+  fresh(); cfg("me/auri-content"); serve(repoFiles());
   const r = await content.sync();
-  assert.deepEqual([r.ok, r.files, r.changed], [true, 2, true]);
-  assert.equal((await content.sync()).changed, false); // same content: no reload
-  assert.ok(fs.existsSync(path.join(content.contentDir(), "gags", "x.js")));
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.pending.map((p) => [p.file, p.status]), [["gags/x.js", "new"]]);
+  assert.equal(live("gags/x.js"), false);
+  assert.equal(live("manifest.json"), false); // nothing at all is applied until approval
 });
 
-test("rifiuta percorsi fuori dal repo e non tocca la cache", async () => {
-  serve({ "manifest.json": JSON.stringify({ packs: [{ file: "../../evil.js" }] }) });
+test("approvando va live; una sync identica non chiede più nulla", async () => {
+  fresh(); cfg("me/auri-content"); serve(repoFiles());
+  await content.sync();
+  assert.deepEqual([content.approvePending().ok, live("gags/x.js")], [true, true]);
+  const again = await content.sync();
+  assert.equal(again.pending, undefined);
+  assert.equal(again.changed, false);
+});
+
+test("un pack modificato richiede di nuovo l'approvazione e il vecchio resta attivo", async () => {
+  fresh(); cfg("me/auri-content"); serve(repoFiles("//v1"));
+  await content.sync(); content.approvePending();
+  serve(repoFiles("//v2"));
   const r = await content.sync();
-  assert.equal(r.ok, false);
-  assert.ok(fs.existsSync(path.join(content.contentDir(), "gags", "x.js")));
+  assert.equal(r.pending[0].status, "changed");
+  assert.equal(fs.readFileSync(path.join(content.contentDir(), "gags", "x.js"), "utf8"), "//v1");
+  content.rejectPending();
+  assert.equal(fs.readFileSync(path.join(content.contentDir(), "gags", "x.js"), "utf8"), "//v1");
+});
+
+test("pack con rete/eval/bridge viene rifiutato e la cache non cambia", async () => {
+  fresh(); cfg("me/auri-content"); serve(repoFiles("//ok")); await content.sync(); content.approvePending();
+  for (const bad of ['fetch("https://evil.example")', "window.auri.send('x')", 'eval("1")', 'import("/x.js")', "localStorage.clear()", "location.href='x'"]) {
+    serve(repoFiles(bad));
+    const r = await content.sync();
+    assert.equal(r.ok, false, bad);
+    assert.equal(fs.readFileSync(path.join(content.contentDir(), "gags", "x.js"), "utf8"), "//ok");
+  }
+});
+
+test("percorsi fuori da gags/ e frasi non valide vengono rifiutati", async () => {
+  fresh(); cfg("me/auri-content");
+  serve({ "manifest.json": JSON.stringify({ packs: [{ file: "../../evil.js" }] }) });
+  assert.equal((await content.sync()).ok, false);
+  serve(repoFiles("//x", { "quotes.json": JSON.stringify({ pools: { hello: [{ html: "<img onerror=x>" }] } }) }));
+  assert.equal((await content.sync()).ok, false);
+  serve(repoFiles("//x", { "quotes.json": JSON.stringify({ pools: { hello: ["a".repeat(301)] } }) }));
+  assert.equal((await content.sync()).ok, false);
+});
+
+test("auto-approvazione: solo se attivata e solo per il repo ufficiale", async () => {
+  fresh(); cfg(content.DEFAULT_REPO, { autoApproveOfficial: true }); serve(repoFiles());
+  const official = await content.sync();
+  assert.equal(official.pending, undefined);
+  assert.ok(live("gags/x.js"));
+  fresh(); cfg("someone/else", { autoApproveOfficial: true }); serve(repoFiles());
+  assert.equal((await content.sync()).pending.length, 1); // a fork never gets it
+  fresh(); cfg(content.DEFAULT_REPO); serve(repoFiles());
+  assert.equal((await content.sync()).pending.length, 1); // off by default
 });
 
 test("repo non valido e rete assente non lanciano", async () => {
-  cfg("non valido");
+  fresh(); cfg("non valido");
   assert.equal((await content.sync()).ok, false);
   cfg("me/auri-content");
   globalThis.fetch = async () => { throw new Error("offline"); };
@@ -38,20 +88,29 @@ test("repo non valido e rete assente non lanciano", async () => {
 });
 
 test("gitlab:gruppo/repo usa l'URL raw di GitLab", async () => {
-  cfg("gitlab:grp/sub/auri-content");
-  serve({ "manifest.json": "{}" });
+  fresh(); cfg("gitlab:grp/sub/auri-content"); serve({ "manifest.json": "{}" });
   await content.sync();
   assert.ok(urls.at(-1).startsWith("https://gitlab.com/grp/sub/auri-content/-/raw/main/"));
 });
 
-test("ensureSeed parte dallo snapshot solo se la cache è vuota", () => {
+test("ensureSeed parte dallo snapshot e lo considera approvato", () => {
+  fresh();
   const seed = path.join(__dirname, "..", "seed");
-  fs.rmSync(content.contentDir(), { recursive: true, force: true });
-  fs.mkdirSync(seed, { recursive: true });
-  const had = fs.existsSync(path.join(seed, "manifest.json"));
-  if (!had) fs.writeFileSync(path.join(seed, "manifest.json"), "{}");
+  const had = fs.existsSync(seed);
+  fs.mkdirSync(path.join(seed, "gags"), { recursive: true });
+  fs.writeFileSync(path.join(seed, "manifest.json"), "{}");
+  fs.writeFileSync(path.join(seed, "gags", "s.js"), "//seed");
   try {
     content.ensureSeed();
-    assert.ok(fs.existsSync(path.join(content.contentDir(), "manifest.json")));
+    assert.ok(live("manifest.json"));
+    assert.ok(JSON.parse(fs.readFileSync(path.join(process.env.AURI_DATA, "approved.json"), "utf8"))["gags/s.js"]);
   } finally { if (!had) fs.rmSync(seed, { recursive: true, force: true }); }
+});
+
+test("lo scanner blocca i casi ovvi e lascia passare i pack ufficiali", () => {
+  for (const bad of ["fetch('x')", "new WebSocket('x')", "window.parent.postMessage(1)", "document.createElement('script')", "x['eval']('1')", "atob('eA==')"]) {
+    assert.ok(scanPack(bad).length > 0, bad);
+  }
+  const dir = path.join(__dirname, "..", "..", "auri-content", "gags");
+  if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir)) assert.deepEqual(scanPack(fs.readFileSync(path.join(dir, f), "utf8")), [], f);
 });
