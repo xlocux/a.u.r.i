@@ -1,0 +1,31 @@
+"use strict";
+const { store } = require("./settings");
+const { deepSeekChat, ensureDeviceId, resetDeepSeekSession } = require("./deepseek/web");
+
+const PERSONA = "Sei Auri, una piccola compagna olografica che vive sul desktop dell'utente. Rispondi in modo breve, caldo e diretto, nella lingua dell'utente. Niente elenchi lunghi se non servono.";
+
+let first = true; // persona goes only with the first message: DeepSeek keeps the session context itself
+let chain = Promise.resolve(); // one request at a time, like a single human user
+
+// Errors that only a fresh login fixes (expired token, rotated PoW).
+const needsLogin = (msg) => /re-run Login|no session token/i.test(msg);
+
+function send(prompt) {
+  const run = chain.then(async () => {
+    const token = String(store.getAiSettings().deepseekToken || "").trim();
+    if (!token) return { ok: false, needsLogin: true, error: "Non sei collegata a DeepSeek: fai il login." };
+    try {
+      const text = await deepSeekChat({ prompt: first ? `${PERSONA}\n\n${prompt}` : prompt, token, deviceId: ensureDeviceId(store) });
+      first = false;
+      return { ok: true, text };
+    } catch (e) {
+      return { ok: false, needsLogin: needsLogin(e.message), error: e.message };
+    }
+  });
+  chain = run.catch(() => {});
+  return run;
+}
+
+function reset() { resetDeepSeekSession(); first = true; }
+
+module.exports = { send, reset, needsLogin };

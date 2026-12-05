@@ -1,0 +1,14 @@
+{
+  "name": "auri-companion",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Auri - desktop companion for Windows, chats with DeepSeek.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.js"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1"
+  }
+}

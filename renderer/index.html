@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="it" data-avatar-voice="2"><head><meta charset="utf-8">
+<link rel="stylesheet" href="ai-avatar.css"><link rel="stylesheet" href="app.css">
+</head><body data-corner="br">
+<div id="panel" hidden>
+  <div id="log"></div>
+  <div id="login" hidden><button id="loginBtn">Login DeepSeek</button></div>
+  <form id="form"><input id="input" autocomplete="off" placeholder="Scrivi ad Auri…"><button>↵</button></form>
+</div>
+<div id="settings" hidden>
+  <label>Carattere: <b id="levelLabel"></b></label>
+  <input id="level" type="range" min="0" max="4" step="1">
+  <div id="auriVoiceSlot"></div>
+  <label>Repo contenuti extra (gag e frasi)</label>
+  <div class="row"><input id="repo" type="text" placeholder="utente/repo  o  gitlab:gruppo/repo"><input id="ref" type="text" placeholder="tag o commit" style="width:80px"></div>
+  <div class="row"><button id="repoBtn">Salva e aggiorna</button><span id="repoMsg" class="muted"></span></div>
+  <div class="muted">Le gag sono codice JavaScript: usa solo repo di cui ti fidi, meglio con un tag o commit fisso.</div>
+</div>
+<div id="dock">
+  <button id="chatBtn" title="Chat">💬</button><button id="gearBtn" title="Impostazioni">⚙</button>
+  <div id="head" data-ai-avatar></div>
+</div>
+<script src="avatar-quotes.js"></script><script src="ai-avatar.js"></script>
+<script src="avatar-antics.js"></script><script src="avatar-tantrums.js"></script><script src="avatar-mood.js"></script>
+<script src="avatar-drag.js"></script><script src="avatar-voice.js"></script><script src="avatar-voice-ui.js"></script>
+<script src="avatar-gags.js"></script><script src="app.js"></script><script src="reactions.js"></script>
+</body></html>

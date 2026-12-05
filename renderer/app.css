@@ -1,0 +1,37 @@
+:root { --accent: #5ad7ff; --accent-2: #9d7bff; --bad: #ff5a5a; --muted: #9fb3c8; --bg: #0c1220; --ink: #e8fbff; --line: #2a3a55; }
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font: 13px "Segoe UI", sans-serif; color: var(--ink); user-select: none; }
+/* Dock (head + buttons) sits in a corner; panels stack above it. */
+#dock { position: fixed; display: flex; align-items: flex-end; gap: 4px; z-index: 50; }
+#head { width: 76px; height: 92px; }
+#head svg { overflow: hidden; }
+#dock button { width: 24px; height: 24px; padding: 0; border-radius: 50%; opacity: .55; }
+#dock button:hover { opacity: 1; }
+body[data-corner="br"] #dock { right: 16px; bottom: 16px; }
+body[data-corner="bl"] #dock { left: 16px; bottom: 16px; flex-direction: row-reverse; }
+body[data-corner="tr"] #dock { right: 16px; top: 16px; }
+body[data-corner="tl"] #dock { left: 16px; top: 16px; flex-direction: row-reverse; }
+#panel, #settings { position: fixed; z-index: 40; width: 340px; box-sizing: border-box; padding: 10px;
+  background: rgba(12, 18, 32, .94); border: 1px solid var(--accent); border-radius: 12px; }
+#panel { height: 440px; display: flex; flex-direction: column; gap: 8px; }
+#settings { max-height: 440px; overflow-y: auto; }
+body[data-corner="br"] :is(#panel, #settings) { right: 16px; bottom: 120px; }
+body[data-corner="bl"] :is(#panel, #settings) { left: 16px; bottom: 120px; }
+body[data-corner="tr"] :is(#panel, #settings) { right: 16px; top: 120px; }
+body[data-corner="tl"] :is(#panel, #settings) { left: 16px; top: 120px; }
+[hidden] { display: none !important; }
+#log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; user-select: text; }
+.m { padding: 6px 9px; border-radius: 9px; max-width: 85%; white-space: pre-wrap; word-break: break-word; }
+.m.me { align-self: flex-end; background: rgba(157, 123, 255, .3); }
+.m.bot { align-self: flex-start; background: rgba(90, 215, 255, .14); }
+.m.err { align-self: flex-start; background: rgba(255, 90, 90, .22); }
+#form { display: flex; gap: 6px; }
+input[type=text], #input, select { background: rgba(255,255,255,.06); border: 1px solid var(--accent); border-radius: 8px; color: inherit; padding: 6px 8px; outline: none; user-select: text; }
+#input { flex: 1; }
+select option { background: var(--bg); }
+button { background: var(--accent); color: #06121c; border: 0; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+#settings label { display: block; margin: 6px 0 2px; }
+#settings input[type=range] { width: 100%; }
+.auri-speech-opts { display: grid; gap: 4px; }
+.muted { color: var(--muted); font-size: 11px; }
+.auri-pack, .auri-packs-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 4px; }
+.row { display: flex; gap: 6px; margin: 4px 0; align-items: center; } .row input { flex: 1; min-width: 0; }
