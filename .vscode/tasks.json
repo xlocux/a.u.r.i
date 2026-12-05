@@ -1,0 +1,22 @@
+{
+  "version": "2.0.0",
+  "inputs": [
+    { "id": "msg", "type": "promptString", "description": "Messaggio di commit (senza virgolette)", "default": "Aggiornamento" }
+  ],
+  "tasks": [
+    { "label": "Auri: avvia", "type": "shell", "command": "npm start", "problemMatcher": [], "isBackground": true },
+    { "label": "Auri: test", "type": "shell", "command": "node --test tests/chat.test.js tests/content.test.js", "problemMatcher": [], "group": "test" },
+        { "label": "Auri: installer (Setup.exe)", "type": "shell", "command": "npm run build", "problemMatcher": [], "group": "build" },
+    { "label": "Auri: rilascia su GitHub", "type": "shell", "command": "npm run release", "problemMatcher": [], "dependsOn": ["Auri: test"] },
+    { "label": "Contenuti: verifica", "type": "shell", "command": "node check.js", "options": { "cwd": "${workspaceFolder}/../auri-content" }, "problemMatcher": [] },
+
+    { "label": "Git: pubblica Auri", "type": "shell", "problemMatcher": [],
+      "command": "$g = '-c','safe.directory=${workspaceFolder}'; git @g add -A; if (git @g status --porcelain) { git @g commit -m '${input:msg}' }; git @g push" },
+    { "label": "Git: pubblica contenuti", "type": "shell", "problemMatcher": [], "dependsOn": ["Contenuti: verifica"],
+      "options": { "cwd": "${workspaceFolder}/../auri-content" },
+      "command": "$g = '-c','safe.directory=${workspaceFolder}/../auri-content'; git @g add -A; if (git @g status --porcelain) { git @g commit -m '${input:msg}' }; git @g push" },
+
+    { "label": "Pubblica tutto", "dependsOn": ["Auri: test", "Git: pubblica contenuti", "Git: pubblica Auri"], "dependsOrder": "sequence", "problemMatcher": [] },
+    { "label": "Build e pubblica tutto", "dependsOn": ["Auri: installer (Setup.exe)", "Pubblica tutto"], "dependsOrder": "sequence", "problemMatcher": [] }
+  ]
+}

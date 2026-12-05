@@ -20,6 +20,13 @@ const TIMEOUT_MS = 6000;
 
 const contentDir = () => path.join(dataDir(), "content");
 
+// First run without network: start from the snapshot of the content repo taken at build time (seed/, see scripts/seed.js).
+function ensureSeed() {
+  const seed = path.join(__dirname, "..", "seed");
+  if (fs.existsSync(path.join(contentDir(), "manifest.json")) || !fs.existsSync(path.join(seed, "manifest.json"))) return;
+  fs.cpSync(seed, contentDir(), { recursive: true });
+}
+
 async function get(url) {
   const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
@@ -56,4 +63,4 @@ async function sync() {
   }
 }
 
-module.exports = { sync, contentDir };
+module.exports = { sync, contentDir, ensureSeed };

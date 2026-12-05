@@ -47,16 +47,21 @@ function createTray() {
     { label: "Sposta Auri", submenu: [corner("In basso a destra", "br"), corner("In basso a sinistra", "bl"), corner("In alto a destra", "tr"), corner("In alto a sinistra", "tl")] },
     { label: "Login DeepSeek", click: () => startDeepSeekLogin(store) },
     { label: "Nuova conversazione", click: () => chat.reset() },
-    { label: "Avvia con Windows", type: "checkbox", checked: app.getLoginItemSettings().openAtLogin, click: (i) => app.setLoginItemSettings({ openAtLogin: i.checked }) },
+    { label: "Avvia con Windows", type: "checkbox", enabled: app.isPackaged, checked: app.getLoginItemSettings().openAtLogin, click: (i) => app.setLoginItemSettings({ openAtLogin: i.checked }) },
     { type: "separator" },
     { label: "Esci", click: () => app.quit() }
   ]));
 }
 
 app.whenReady().then(async () => {
+  content.ensureSeed();
   await Promise.race([content.sync(), new Promise((r) => setTimeout(r, 7000))]); // cache is used if offline
   createWindow(await startServer());
   createTray();
+  if (app.isPackaged && !store.getAiSettings().autostartSet) {
+    app.setLoginItemSettings({ openAtLogin: true });
+    store.saveAiSettings({ ...store.getAiSettings(), autostartSet: true });
+  }
   // Refresh the remote content every few hours; the page reloads (when idle) if something changed.
   setInterval(async () => { const r = await content.sync(); if (r.changed) win.webContents.send("content:updated"); }, CONTENT_REFRESH_MS).unref();
   const stopFocus = watchFocus((f) => win.webContents.send("desktop:focus", f));

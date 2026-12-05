@@ -1,4 +1,7 @@
 node_modules/
-.vscode/
+.vscode/*
+!.vscode/tasks.json
 data/
+dist/
 *.log
+seed/

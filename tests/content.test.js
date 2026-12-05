@@ -43,3 +43,15 @@ test("gitlab:gruppo/repo usa l'URL raw di GitLab", async () => {
   await content.sync();
   assert.ok(urls.at(-1).startsWith("https://gitlab.com/grp/sub/auri-content/-/raw/main/"));
 });
+
+test("ensureSeed parte dallo snapshot solo se la cache è vuota", () => {
+  const seed = path.join(__dirname, "..", "seed");
+  fs.rmSync(content.contentDir(), { recursive: true, force: true });
+  fs.mkdirSync(seed, { recursive: true });
+  const had = fs.existsSync(path.join(seed, "manifest.json"));
+  if (!had) fs.writeFileSync(path.join(seed, "manifest.json"), "{}");
+  try {
+    content.ensureSeed();
+    assert.ok(fs.existsSync(path.join(content.contentDir(), "manifest.json")));
+  } finally { if (!had) fs.rmSync(seed, { recursive: true, force: true }); }
+});

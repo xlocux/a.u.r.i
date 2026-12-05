@@ -26,10 +26,9 @@
 
   async function boot() {
     const fetchJson = (url) => fetch(url, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const local = await fetchJson("/gags/manifest.json");
-    if (!local) return;
-    const remote = await fetchJson("/remote/manifest.json"); // packs and phrases from the user's public repo (src/content.js)
-    const manifest = { ...local, disabled: [...(local.disabled || []), ...(remote?.disabled || [])], packs: [...(local.packs || []), ...(remote?.packs || []).map((p) => ({ ...p, base: "/remote/gags/" }))] };
+    const remote = await fetchJson("/remote/manifest.json"); // the only source of gags and phrases: the auri-content repo (src/content.js)
+    if (!remote) return;
+    const manifest = { ...remote, packs: (remote.packs || []).map((p) => ({ ...p, base: "/remote/gags/" })) };
     if (remote?.quotes && window.AuraQuotes?.extend) { const q = await fetchJson("/remote/" + remote.quotes); if (q) window.AuraQuotes.extend(q); }
     const api = window.AuraAvatar;
     if (!api || !api.registerAntic) return;
