@@ -9,7 +9,7 @@ npm start
 ```
 - **Chat:** client web di DeepSeek con proof-of-work. Se il token scade, il pulsante *Login DeepSeek* rifà il login.
 - **Voce:** ingranaggio > Voce (scarica i modelli solo se lo chiedi).
-- **Gag e frasi extra:** scaricate da un repo pubblico ogni 6 ore. Fai il fork di `xlocux/a.u.r.i-content` e cambia repo
+- **Gag e frasi extra:** scaricate da un repo pubblico ogni 6 ore. Fai il fork di `xlocux/auri-content` e cambia repo
   dalle impostazioni; formato in [docs/CONTENT.md](docs/CONTENT.md).
 - Avatar, gag e voce derivano da A.U.R.A.
 

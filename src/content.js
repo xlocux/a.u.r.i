@@ -11,7 +11,7 @@ const { dataDir } = require("./paths");
 const { store } = require("./settings");
 
 // "owner/repo" is GitHub; "gitlab:group/sub/repo" is gitlab.com.
-const DEFAULT_REPO = "xlocux/a.u.r.i-content"; // users fork it and point Auri at their own copy
+const DEFAULT_REPO = "xlocux/auri-content"; // users fork it and point Auri at their own copy
 const REPO = /^(?:gitlab:)?[\w-]+(?:\/[\w.-]+)+$/;
 const REF = /^[\w][\w./-]*$/;
 const FILE = /^(?!.*\.\.)[\w-]+(?:\/[\w.-]+)*\.(?:js|json)$/;

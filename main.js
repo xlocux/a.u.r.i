@@ -66,7 +66,7 @@ app.whenReady().then(async () => {
   ipcMain.handle("chat:reset", () => chat.reset());
   ipcMain.handle("login:start", () => startDeepSeekLogin(store));
   ipcMain.handle("login:status", () => deepSeekLoginStatus());
-  ipcMain.handle("content:get", () => { const s = store.getAiSettings(); return { repo: s.contentRepo ?? "xlocux/a.u.r.i-content", ref: s.contentRef || "main" }; });
+  ipcMain.handle("content:get", () => { const s = store.getAiSettings(); return { repo: s.contentRepo ?? "xlocux/auri-content", ref: s.contentRef || "main" }; });
   ipcMain.handle("content:set", async (_e, repo, ref) => {
     store.saveAiSettings({ ...store.getAiSettings(), contentRepo: String(repo || "").trim(), contentRef: String(ref || "main").trim() });
     return content.sync();
