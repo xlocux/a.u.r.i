@@ -58,6 +58,17 @@ test("pack con rete/eval/bridge viene rifiutato e la cache non cambia", async ()
   }
 });
 
+test("il manifest con quotes per lingua (quotes.it.json) viene accettato", async () => {
+  fresh(); cfg("me/auri-content");
+  serve(repoFiles("//x", {
+    "manifest.json": JSON.stringify({ quotes: { en: "quotes.json", it: "quotes.it.json" }, packs: [{ id: "x", file: "x.js" }] }),
+    "quotes.it.json": JSON.stringify({ pools: { hello: ["Ciao"] }, nicks: ["Capitano Segfault"] })
+  }));
+  const r = await content.sync();
+  assert.equal(r.ok, true, r.error);
+  assert.equal(r.pending.length, 1);
+});
+
 test("percorsi fuori da gags/ e frasi non valide vengono rifiutati", async () => {
   fresh(); cfg("me/auri-content");
   serve({ "manifest.json": JSON.stringify({ packs: [{ file: "../../evil.js" }] }) });
