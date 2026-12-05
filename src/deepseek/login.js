@@ -230,6 +230,7 @@ async function runCapture(store) {
     await client.ready;
     await client.send("Runtime.enable");
 
+    let unverified = 0;
     const deadline = Date.now() + TIMEOUT_MS;
     while (Date.now() < deadline) {
       if (state.status !== "waiting") break; // cancelled
@@ -245,8 +246,11 @@ async function runCapture(store) {
         let verdict;
         try { verdict = await Promise.race([deepSeekValidateToken({ token, deviceId }), new Promise((_, reject) => setTimeout(() => reject(new Error("validation timed out")), CDP_TIMEOUT_MS).unref?.())]); }
         catch { verdict = { ok: false, networkError: true }; }
-        if (verdict.authFailed) {
-          // Token present but rejected (e.g. stale value in storage) — keep waiting for a real login.
+        // Only a token the server ACCEPTS ends the login. DeepSeek puts a long placeholder in localStorage as soon as the page opens
+        // (logged out): it is rejected without a 401, so "not ok" must keep waiting too, not just "authFailed".
+        // If the check cannot reach DeepSeek at all, accept the token after 3 tries so a flaky network cannot block the login forever.
+        if (!verdict.ok && !(verdict.networkError && (unverified += 1) >= 3)) {
+          // Token present but not (yet) a real session — keep waiting for the user to log in.
           await new Promise((r) => setTimeout(r, POLL_MS));
           continue;
         }
