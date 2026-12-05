@@ -18,6 +18,7 @@
   // Kokoro is her ideal voice, and she has ONE voice for every mood: Tebukuro (Japanese, also speaks English), unless
   // the user picks another one in Settings.
   const DEFAULT_KOKORO_VOICE = "jf_tebukuro";
+  const firstRun = localStorage.getItem(KEY) === null;
   let cfg = { ...defaults };
   try { cfg = { ...defaults, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { /* first run */ }
   delete cfg.model; // the in-browser Kokoro model is gone (it was too slow on CPU)
@@ -106,6 +107,8 @@
       const before = server && server.job;
       server = await res.json();
       serverError = "";
+      // first launch with the voice pack that came with the installer: ready to talk, no setup
+      if (firstRun && !cfg.touched && installed("kokoro")) { cfg.engine = "kokoro"; cfg.voice = DEFAULT_KOKORO_VOICE; cfg.on = true; cfg.touched = true; save(); warm(); }
       const job = server.job;
       // a download that just finished switches her to that voice
       if (job && job.done && !job.error && before && !before.done) { cfg.engine = server.packs.find((p) => p.id === job.pack).engine; cfg.voice = cfg.engine === "piper" ? job.pack : DEFAULT_KOKORO_VOICE; save(); warm(); }

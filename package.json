@@ -7,9 +7,9 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test tests/*.test.js",
-    "build": "node scripts/seed.js && electron-builder --win --publish never",
+    "build": "node scripts/seed.js && node scripts/bundle.js && electron-builder --win --publish never",
     "seed": "node scripts/seed.js",
-    "release": "node scripts/seed.js && electron-builder --win --publish always",
+    "release": "node scripts/seed.js && node scripts/bundle.js && electron-builder --win --publish always",
     "icon": "electron scripts/make-icon.js"
   },
   "devDependencies": {
@@ -34,6 +34,12 @@
       "package.json",
       "assets/**"
     ],
+    "extraResources": [
+      {
+        "from": "bundle",
+        "to": "bundle"
+      }
+    ],
     "win": {
       "target": [
         {
@@ -46,12 +52,19 @@
       "icon": "build/icon.ico"
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
       "include": "build/installer.nsh",
-      "artifactName": "Auri-Setup-${version}.exe"
+      "artifactName": "Auri-Setup-${version}.exe",
+      "allowToChangeInstallationDirectory": false,
+      "multiLanguageInstaller": true,
+      "installerLanguages": [
+        "en_US",
+        "it_IT"
+      ],
+      "displayLanguageSelector": true
     },
     "publish": {
       "provider": "github",

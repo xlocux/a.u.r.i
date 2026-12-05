@@ -1,6 +1,7 @@
 "use strict";
 const { app, BrowserWindow, Tray, Menu, nativeImage, globalShortcut, ipcMain, screen, dialog, shell } = require("electron");
 const path = require("node:path");
+const fs = require("node:fs");
 const { store } = require("./src/settings");
 const { t } = require("./src/i18n");
 const chat = require("./src/chat");
@@ -78,6 +79,18 @@ function createWindow(port) {
 }
 
 const DEFAULT_HOTKEY = "Control+Alt+A";
+const QUIT_HOTKEY = "Control+Alt+Shift+Q";
+
+// The installer lets you pick a language and leaves it in install-lang; it becomes the UI language once. Gag and anime
+// lines do not depend on it.
+function applyInstallerLang() {
+  const f = path.join(require("./src/paths").dataDir(), "install-lang");
+  if (!fs.existsSync(f)) return;
+  const lang = fs.readFileSync(f, "utf8").trim() === "it" ? "it" : "en";
+  fs.rmSync(f, { force: true });
+  store.saveAiSettings({ ...store.getAiSettings(), lang }); buildMenu();
+  win.webContents.executeJavaScript(`localStorage.getItem("auri.lang") === null && (localStorage.setItem("auri.lang", "${lang}"), location.reload())`).catch(() => {});
+}
 let hotkey = "";
 // Returns false (and keeps the old shortcut) when the accelerator is invalid or taken by another program.
 function registerHotkey(acc) {
@@ -145,7 +158,18 @@ async function syncAndReview() {
   return r;
 }
 
+// The installer carries the voice engines (resources/bundle/{voice,stt}): put them in the data folder on first run.
+async function ensureBundle() {
+  const src = path.join(process.resourcesPath, "bundle");
+  const dest = require("./src/paths").dataDir();
+  for (const part of ["voice", "stt"]) {
+    const from = path.join(src, part), to = path.join(dest, part);
+    if (app.isPackaged && fs.existsSync(from) && !fs.existsSync(to)) { try { await fs.promises.cp(from, to, { recursive: true }); } catch { fs.rmSync(to, { recursive: true, force: true }); } }
+  }
+}
+
 app.whenReady().then(async () => {
+  await ensureBundle();
   content.ensureSeed();
   await Promise.race([syncAndReview(), new Promise((r) => setTimeout(r, 7000))]); // cache is used if offline
   createWindow(await startServer());
@@ -163,6 +187,8 @@ app.whenReady().then(async () => {
   const stopFocus = watchFocus((f) => win.webContents.send("desktop:focus", f));
   app.on("will-quit", stopFocus);
   registerHotkey(store.getAiSettings().hotkey || DEFAULT_HOTKEY);
+  globalShortcut.register(QUIT_HOTKEY, () => app.quit()); // fixed: always a way out, whatever Auri is doing on screen
+  applyInstallerLang();
   handle("hotkey:get", () => hotkey);
   handle("hotkey:set", (_e, acc) => registerHotkey(String(acc || "").trim().slice(0, 60)));
   handle("autostart:get", () => ({ available: true, enabled: autostartOn(), dev: !app.isPackaged }));

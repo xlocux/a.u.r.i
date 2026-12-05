@@ -11,6 +11,7 @@ const content = require("../src/content");
 (async () => {
   const r = await content.sync();
   if (!r.ok || !r.files) { console.error("seed fallito:", r.error || "nessun file"); process.exit(1); }
+  if (r.pending) { const a = content.approvePending(); if (!a.ok) { console.error("seed: " + a.error); process.exit(1); } } // build-time snapshot of the official repo: trusted
   const seed = path.join(__dirname, "..", "seed");
   fs.rmSync(seed, { recursive: true, force: true });
   fs.cpSync(content.contentDir(), seed, { recursive: true });

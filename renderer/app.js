@@ -108,7 +108,10 @@ $("micBtn").addEventListener("click", async (e) => {
   if (!human(e)) return;
   if (conv.isOn()) { await conv.stop(); add("bot", t("mic.off")); return; }
   const s = await bridge.sttStatus();
-  if (!s.engine || !Object.values(s.models).some((m) => m.installed)) { add("err", t("mic.need")); $("panel").hidden = false; return; }
+  if (!s.engine || !Object.values(s.models).some((m) => m.installed)) { // nothing to listen with yet: take her to the download
+    $("panel").hidden = true; $("settings").hidden = false; onSettingsOpen();
+    document.querySelector('.tabs button[data-tab="voice"]').click(); $("sttMsg").textContent = t("mic.need"); return;
+  }
   $("panel").hidden = false;
   add("bot", (await conv.start()) ? t("mic.on") : t("mic.denied"));
 });
@@ -186,7 +189,8 @@ $("fnLogin").addEventListener("click", (e) => { if (!human(e)) return; $("settin
 function playGag(name) {
   if (!name || !window.AuraAvatar?.antic) return;
   $("settings").hidden = true;
-  setTimeout(() => window.AuraAvatar.antic(name), 400);
+  // back to the same window (same tab, nothing lost) when the gag is over
+  setTimeout(async () => { try { await window.AuraAvatar.antic(name); } finally { setTimeout(() => { $("panel").hidden = true; $("settings").hidden = false; }, 600); } }, 400);
 }
 $("gagRun").addEventListener("click", () => playGag($("gagSelect").value));
 $("gagRandom").addEventListener("click", () => { const l = window.AuraAvatar?.antics || []; playGag(l[Math.floor(Math.random() * l.length)]); });

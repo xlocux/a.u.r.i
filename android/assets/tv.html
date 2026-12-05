@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="ai-avatar.css">
+<style>
+:root{--accent:#5ad7ff;--accent-2:#9d7bff;--bad:#ff5a5a;--warn:#ffb45a;--muted:#9fb3c8;--bg:#0c1220;--ink:#e8fbff;--line:#2a3a55;--panel:#131c2e}
+body{color:var(--ink);font:13px sans-serif}
+html,body{margin:0;background:transparent;overflow:hidden}
+#dock{position:fixed;right:0;bottom:0;width:100vw;height:100vh;display:flex;align-items:flex-end;justify-content:center}
+#head{width:70vmin;height:84vmin}
+#head svg{overflow:hidden}
+</style></head><body data-corner="br">
+<div id="dock"><div id="head" data-ai-avatar></div></div>
+<script src="tv-bridge.js"></script><script src="i18n.js"></script><script src="avatar-quotes.js"></script><script src="ai-avatar.js"></script>
+<script src="avatar-voice.js"></script><script src="avatar-antics.js"></script><script src="avatar-tantrums.js"></script><script src="avatar-mood.js"></script>
+</body></html>
