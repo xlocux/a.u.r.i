@@ -1,7 +1,7 @@
 # A.U.R.I
 
 A desktop companion for Windows: Auri's head floats on your desktop (tray icon, `Ctrl+Alt+A` opens the chat), talks to DeepSeek,
-reacts to the programs you use, has a character dial up to "psychopathic", gags and a local voice.
+talks hands-free (🎙, local whisper.cpp speech recognition, opt-in download), reacts to the programs you use, has a character dial up to "psychopathic", gags and a local voice.
 English by default, Italian in Settings > General > Language.
 
 ```

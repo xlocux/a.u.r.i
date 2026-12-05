@@ -7,10 +7,12 @@ const chat = require("./src/chat");
 const { watchFocus } = require("./src/focus");
 const { startDeepSeekLogin, deepSeekLoginStatus } = require("./src/deepseek/login");
 const content = require("./src/content");
+const stt = require("./src/stt");
 const { start: startServer } = require("./src/server");
 
 const CONTENT_REFRESH_MS = 6 * 60 * 60 * 1000;
 let win, tray, origin = "";
+let micArmed = false; // the microphone is reachable only while a voice conversation is on (set from our page, by a real click)
 let buildMenu = () => {};
 // Installed app: plain login item. From source (npm start) Electron must be told which app to open.
 const loginOpts = () => (app.isPackaged ? {} : { path: process.execPath, args: [app.getAppPath()] });
@@ -29,8 +31,9 @@ function lockDown(wc) {
     const u = d.url;
     cb({ cancel: !(u.startsWith(origin + "/") || u.startsWith("data:") || u.startsWith("blob:") || u.startsWith("devtools:")) });
   });
-  ses.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
-  ses.setPermissionCheckHandler(() => false);
+  const mic = (perm, url) => perm === "media" && micArmed && String(url).startsWith(origin + "/");
+  ses.setPermissionRequestHandler((_wc, perm, cb, d) => cb(mic(perm, d.requestingUrl)));
+  ses.setPermissionCheckHandler((_wc, perm, url) => mic(perm, url));
   wc.setWindowOpenHandler(() => ({ action: "deny" }));
   const stay = (e, url) => { if (!url.startsWith(origin + "/")) e.preventDefault(); };
   wc.on("will-navigate", stay);
@@ -47,7 +50,7 @@ function targetDisplay() {
   const id = store.getAiSettings().displayId;
   return screen.getAllDisplays().find((d) => d.id === id) || screen.getPrimaryDisplay();
 }
-function fitWindow() { if (win) win.setBounds(targetDisplay().bounds); }
+function fitWindow() { if (win) win.setBounds(targetDisplay().workArea); }
 function displayList() {
   const prim = screen.getPrimaryDisplay().id;
   return screen.getAllDisplays().map((d, i) => ({ id: d.id, label: t("mon.label", { n: i + 1, w: d.size.width, h: d.size.height }) + (d.id === prim ? t("mon.primary") : "") }));
@@ -58,7 +61,7 @@ function setDisplay(id) { store.saveAiSettings({ ...store.getAiSettings(), displ
 // need the full desktop as their stage. The renderer tells us when the pointer is over something solid.
 function createWindow(port) {
   origin = `http://127.0.0.1:${port}`;
-  const { x, y, width, height } = targetDisplay().bounds;
+  const { x, y, width, height } = targetDisplay().workArea;
   win = new BrowserWindow({
     x, y, width, height,
     frame: false, transparent: true, resizable: false, movable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false,
@@ -185,6 +188,17 @@ app.whenReady().then(async () => {
     declined = "";
     return syncAndReview();
   });
+  // Voice conversation: local whisper.cpp (src/stt.js). Installing downloads an engine and a model: ask first.
+  handle("stt:status", () => stt.status());
+  handle("stt:install", async (_e, model) => {
+    const m = stt.MODELS[model];
+    if (!m) return { ok: false, error: "unknown model" };
+    const { response } = await dialog.showMessageBox({ type: "question", title: "Auri", message: t("stt.title"), detail: t("stt.msg", { mb: m.mb }), buttons: [t("stt.no"), t("stt.yes")], defaultId: 0, cancelId: 0, noLink: true });
+    if (response !== 1) return { ok: false, error: t("repo.cancelled") };
+    return stt.install(model, (what, p) => win?.webContents.send("stt:progress", what, p));
+  });
+  handle("stt:mic", (_e, on) => { micArmed = Boolean(on); });
+  handle("stt:transcribe", (_e, pcm) => stt.transcribe(pcm, store.getAiSettings().lang));
   listen("ui:hit", (_e, hit) => win.setIgnoreMouseEvents(!hit, { forward: true }));
 });
 app.on("second-instance", () => { win?.show(); });

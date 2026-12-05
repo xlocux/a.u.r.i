@@ -12,6 +12,7 @@ let lastHuman = 0;
 for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, (e) => { if (e.isTrusted) lastHuman = Date.now(); }, true);
 const human = (e) => (e ? e.isTrusted : true) && Date.now() - lastHuman < 800;
 
+import { createConversation } from "./conversation.js";
 bridge.langSet(I.lang());
 window.addEventListener("auri:lang", () => bridge.langSet(I.lang()));
 bridge.onFocus((f) => window.dispatchEvent(new CustomEvent("auri:focus", { detail: f })));
@@ -58,18 +59,72 @@ window.addEventListener("mousemove", (e) => {
   if (now !== hit) { hit = now; bridge.setHit(now); }
 });
 
-$("form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const text = $("input").value.trim();
-  if (!text || busy || !human()) return; // a script cannot submit the chat for you
-  $("input").value = ""; busy = true; add("me", text); fire("thinking");
+async function ask(text) {
+  busy = true; add("me", text); fire("thinking");
   const r = await bridge.send(text);
   busy = false;
   if (r.ok) {
     add("bot", r.text); fire("reply");
-    if (window.AuraSpeech?.isOn()) window.AuraSpeech.speak(r.text.slice(0, 400));
+    if (conv.isOn()) { // conversation: she always answers aloud, in plain words
+      window.AuraSpeech?.set({ on: true });
+      window.AuraSpeech?.speak(r.text.replace(/[*_#`>|~]|\[|\]\([^)]*\)/g, " ").replace(/\s+/g, " ").slice(0, 600), { force: true });
+    } else if (window.AuraSpeech?.isOn()) window.AuraSpeech.speak(r.text.slice(0, 400));
   } else { add("err", r.error); fire("error"); $("login").hidden = !r.needsLogin; }
+}
+$("form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("input").value.trim();
+  if (!text || busy || !human()) return; // a script cannot submit the chat for you
+  $("input").value = ""; ask(text);
 });
+
+// ── Chat window: draggable by its header, resizable from its corner, remembered ──
+const panel = $("panel"), KEY = "auri.panel";
+const place = (r) => {
+  const w = Math.min(r.width, innerWidth - 8), h = Math.min(r.height, innerHeight - 8);
+  const x = Math.max(0, Math.min(r.left, innerWidth - w)), y = Math.max(0, Math.min(r.top, innerHeight - h));
+  Object.assign(panel.style, { left: x + "px", top: y + "px", right: "auto", bottom: "auto", width: w + "px", height: h + "px" });
+};
+const freeze = () => { if (panel.style.right !== "auto") place(panel.getBoundingClientRect()); }; // leave the corner anchoring
+const remember = () => { const r = panel.getBoundingClientRect(); if (r.width) localStorage.setItem(KEY, JSON.stringify({ left: r.left, top: r.top, width: r.width, height: r.height })); };
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) place(s); } catch { /* first run */ }
+panel.addEventListener("pointerdown", freeze, true);
+$("panelHead").addEventListener("pointerdown", (e) => {
+  if (!e.isTrusted) return;
+  const r = panel.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+  const move = (m) => place({ left: m.clientX - dx, top: m.clientY - dy, width: r.width, height: r.height });
+  const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); remember(); };
+  addEventListener("pointermove", move); addEventListener("pointerup", up);
+});
+panel.addEventListener("pointerup", remember); // after a resize from the corner
+addEventListener("resize", () => { if (panel.style.right === "auto") place(panel.getBoundingClientRect()); });
+
+// ── Voice conversation ──
+const conv = createConversation({
+  bridge, setState: (s) => { $("micBtn").className = s === "off" ? "" : s; },
+  onText: (text) => { if (!busy && conv.isOn()) ask(text); } // comes from our own recognizer, not from the page
+});
+$("micBtn").addEventListener("click", async (e) => {
+  if (!human(e)) return;
+  if (conv.isOn()) { await conv.stop(); add("bot", t("mic.off")); return; }
+  const s = await bridge.sttStatus();
+  if (!s.engine || !Object.values(s.models).some((m) => m.installed)) { add("err", t("mic.need")); $("panel").hidden = false; return; }
+  $("panel").hidden = false;
+  add("bot", (await conv.start()) ? t("mic.on") : t("mic.denied"));
+});
+async function sttRefresh() {
+  const s = await bridge.sttStatus();
+  $("sttModel").innerHTML = Object.entries(s.models).map(([k, m]) => `<option value="${k}">${k} (~${m.mb} MB)${m.installed ? " ✓ " + t("mic.installed") : ""}</option>`).join("");
+  $("sttInstall").disabled = !s.supported;
+}
+$("sttInstall").addEventListener("click", async (e) => {
+  if (!human(e)) return;
+  $("sttInstall").disabled = true;
+  const r = await bridge.sttInstall($("sttModel").value);
+  $("sttMsg").textContent = r.ok ? t("mic.ready") : r.error;
+  sttRefresh();
+});
+bridge.onSttProgress((what, p) => { $("sttMsg").textContent = `${t("mic.downloading")} ${what} ${Math.round(p * 100)}%`; });
 
 async function startLogin() {
   add("bot", t("m.loginOpen"));
@@ -93,6 +148,7 @@ for (const b of document.querySelectorAll(".corners button")) b.addEventListener
 $("langSelect").addEventListener("change", (e) => { if (human(e)) I.set($("langSelect").value); });
 
 async function onSettingsOpen() {
+  sttRefresh();
   $("langSelect").value = I.lang();
   const a = await bridge.autostartGet();
   $("autostart").checked = a.enabled;

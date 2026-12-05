@@ -278,7 +278,7 @@
       if (!line) return resolve();
       const u = new SpeechSynthesisUtterance(line);
       const list = synth.getVoices();
-      const v = list.find((x) => x.voiceURI === cfg.voice) || list.find((x) => /^en/i.test(x.lang) && /female|zira|aria|jenny|samantha|hazel|susan/i.test(x.name)) || list.find((x) => /^en/i.test(x.lang));
+      const v = list.find((x) => x.voiceURI === cfg.voice) || (window.AuriI18n?.lang() === "it" && list.find((x) => /^it/i.test(x.lang))) || list.find((x) => /^en/i.test(x.lang) && /female|zira|aria|jenny|samantha|hazel|susan/i.test(x.name)) || list.find((x) => /^en/i.test(x.lang));
       if (v) { u.voice = v; u.lang = v.lang; }
       u.volume = Math.min(1, cfg.volume * (item.opts.loud ? 1.25 : 1));
       // clear differences in tempo, moderate in pitch: big pitch moves make a system voice sound like a robot

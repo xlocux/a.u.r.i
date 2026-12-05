@@ -7,7 +7,7 @@ Le **gag** sono script JavaScript che girano nella finestra di Auri: per questo 
 |---|---|
 | **Rete bloccata** (`webRequest` in `main.js`) | la pagina può parlare solo col server locale di Auri: nessun `fetch`, immagine, script, WebSocket o WebRTC verso l'esterno. Niente esfiltrazione. |
 | **CSP** (`src/server.js`) | niente `eval`, `new Function`, script inline o remoti, frame, form, oggetti. |
-| **Navigazione e permessi** | niente popup, niente uscita dalla pagina, niente appunti/fotocamera/microfono/posizione, niente webview. |
+| **Navigazione e permessi** | niente popup, niente uscita dalla pagina, niente appunti/fotocamera/posizione; il microfono solo per la nostra pagina e solo mentre la conversazione vocale è accesa (clic reale), il riconoscimento è locale (whisper.cpp scaricato su richiesta, SHA-256 fissato), niente webview. |
 | **Ponte `window.auri` a uso singolo** (`preload.js`) | lo prende solo `app.js` (modulo, caricato prima di ogni gag); chi arriva dopo ottiene `null`. Il processo principale accetta IPC solo dal frame principale della pagina di Auri. |
 | **Azioni umane** (`app.js`) | chat, cambio repo, scorciatoia, avvio automatico, login richiedono un click o tasto *reale* (`isTrusted`): uno script non può simularli. |
 | **Approvazione del codice** (`src/content.js`, `main.js`) | una gag nuova o modificata **non va live** finché non premi "Approva" in una finestra nativa. Gli hash approvati sono in `approved.json`. Cambiare repo chiede conferma. |

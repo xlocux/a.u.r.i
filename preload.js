@@ -13,9 +13,10 @@ const api = {
   autostartGet: invoke("autostart:get"), autostartSet: invoke("autostart:set"),
   hotkeyGet: invoke("hotkey:get"), hotkeySet: invoke("hotkey:set"),
   displaysGet: invoke("displays:get"), displaysSet: invoke("displays:set"), langSet: invoke("lang:set"),
+  sttStatus: invoke("stt:status"), sttInstall: invoke("stt:install"), sttMic: invoke("stt:mic"), sttTranscribe: invoke("stt:transcribe"),
   setHit: (hit) => ipcRenderer.send("ui:hit", Boolean(hit)),
   onFocus: on("desktop:focus"), onContentUpdated: on("content:updated"), onToggle: on("ui:toggle"),
-  onCorner: on("ui:corner"), onSettings: on("ui:settings")
+  onCorner: on("ui:corner"), onSettings: on("ui:settings"), onSttProgress: on("stt:progress")
 };
 let claimed = false;
 contextBridge.exposeInMainWorld("auri", { claim() { if (claimed) return null; claimed = true; return api; } });

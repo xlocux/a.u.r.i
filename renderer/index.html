@@ -3,6 +3,7 @@
 <link rel="stylesheet" href="ai-avatar.css"><link rel="stylesheet" href="app.css">
 </head><body data-corner="br">
 <div id="panel" hidden>
+  <div id="panelHead" data-i18n="chat.drag"></div>
   <div id="log"></div>
   <div id="login" hidden><button id="loginBtn" data-i18n="login.btn"></button></div>
   <form id="form"><input id="input" autocomplete="off" data-i18n-ph="chat.ph"><button>↵</button></form>
@@ -30,6 +31,9 @@
       <label class="check"><input id="reactionsOn" type="checkbox"> <span data-i18n="g.react"></span></label>
     </section>
     <section data-tab="voice" hidden>
+      <h4 data-i18n="mic.head"></h4>
+      <div class="muted" data-i18n="mic.note"></div>
+      <div class="row"><select id="sttModel"></select><button id="sttInstall" data-i18n="mic.install"></button><span id="sttMsg" class="muted"></span></div>
       <div id="auriVoiceSlot"></div>
     </section>
     <section data-tab="content" hidden>
@@ -61,7 +65,7 @@
   </div>
 </div>
 <div id="dock">
-  <button id="chatBtn" data-i18n-title="chat.title">💬</button><button id="gearBtn" data-i18n-title="set.title">⚙</button>
+  <button id="micBtn" data-i18n-title="mic.title">🎙</button><button id="chatBtn" data-i18n-title="chat.title">💬</button><button id="gearBtn" data-i18n-title="set.title">⚙</button>
   <div id="head" data-ai-avatar></div>
 </div>
 <script src="i18n.js"></script><script src="avatar-quotes.js"></script><script src="ai-avatar.js"></script>

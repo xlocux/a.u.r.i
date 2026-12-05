@@ -4,8 +4,10 @@
 (function initI18n() {
   const D = {
     en: {
-      "chat.ph": "Message Auri…", "chat.title": "Chat", "set.title": "Settings", "set.heading": "Auri settings", "set.close": "Close (Esc)",
+      "chat.ph": "Message Auri…", "chat.drag": "⠿ drag to move · corner to resize", "chat.title": "Chat", "set.title": "Settings", "set.heading": "Auri settings", "set.close": "Close (Esc)",
       "login.btn": "Log in to DeepSeek",
+      "mic.title": "Talk to Auri (voice conversation)", "mic.head": "Voice conversation", "mic.note": "Talk to Auri hands-free: speech is recognized on this PC (whisper.cpp, one-time download) and she answers aloud. The microphone is used only while the 🎙 button is on.",
+      "mic.install": "Download", "mic.installed": "installed", "mic.ready": "Ready.", "mic.downloading": "Downloading", "mic.need": "Download a speech model first (Settings > Voice).", "mic.denied": "Microphone unavailable.", "mic.on": "Listening… just talk.", "mic.off": "Voice conversation off.",
       "tab.general": "General", "tab.voice": "Voice", "tab.content": "Content", "tab.keys": "Shortcuts & actions",
       "g.char": "Character", "lvl.0": "Silent", "lvl.1": "Quiet", "lvl.2": "Balanced", "lvl.3": "Chatty", "lvl.4": "Psychopathic",
       "g.pos": "Screen position", "c.tl": "Top left", "c.tr": "Top right", "c.bl": "Bottom left", "c.br": "Bottom right",
@@ -32,8 +34,10 @@
       "hello": "Hi, I'm Auri.", "quips": ["Hey, I'm here.", "Want to chat?", "Ask me anything."]
     },
     it: {
-      "chat.ph": "Scrivi ad Auri…", "chat.title": "Chat", "set.title": "Impostazioni", "set.heading": "Impostazioni di Auri", "set.close": "Chiudi (Esc)",
+      "chat.ph": "Scrivi ad Auri…", "chat.drag": "⠿ trascina per spostare · angolo per ridimensionare", "chat.title": "Chat", "set.title": "Impostazioni", "set.heading": "Impostazioni di Auri", "set.close": "Chiudi (Esc)",
       "login.btn": "Login DeepSeek",
+      "mic.title": "Parla con Auri (conversazione vocale)", "mic.head": "Conversazione vocale", "mic.note": "Parla con Auri a mani libere: il parlato viene riconosciuto su questo PC (whisper.cpp, download una tantum) e lei risponde a voce. Il microfono è attivo solo mentre il pulsante 🎙 è acceso.",
+      "mic.install": "Scarica", "mic.installed": "installato", "mic.ready": "Pronto.", "mic.downloading": "Scarico", "mic.need": "Scarica prima un modello vocale (Impostazioni > Voce).", "mic.denied": "Microfono non disponibile.", "mic.on": "Ti ascolto… parla pure.", "mic.off": "Conversazione vocale spenta.",
       "tab.general": "Generale", "tab.voice": "Voce", "tab.content": "Contenuti", "tab.keys": "Scorciatoie e funzioni",
       "g.char": "Carattere", "lvl.0": "Silenziosa", "lvl.1": "Tranquilla", "lvl.2": "Equilibrata", "lvl.3": "Chiacchierona", "lvl.4": "Psicopatica",
       "g.pos": "Posizione sullo schermo", "c.tl": "In alto a sinistra", "c.tr": "In alto a destra", "c.bl": "In basso a sinistra", "c.br": "In basso a destra",

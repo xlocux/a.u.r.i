@@ -15,6 +15,8 @@ const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inl
 
 const ROOT = path.join(__dirname, "..", "renderer");
 
+const PORT = 47619;
+
 function start() {
   return new Promise((resolve) => {
     const server = http.createServer(async (req, res) => {
@@ -35,7 +37,10 @@ function start() {
         if (!res.headersSent) sendJson(res, { error: e.message }, e.statusCode || 500);
       }
     });
-    server.listen(0, "127.0.0.1", () => resolve(server.address().port));
+    // A FIXED port: the page's localStorage (voice, character, language) is keyed by origin, so a random port forgot
+    // every setting at each launch. Falls back to a random one if something else holds it.
+    server.once("error", () => server.listen(0, "127.0.0.1", () => resolve(server.address().port)));
+    server.listen(PORT, "127.0.0.1", () => resolve(server.address().port));
   });
 }
 
