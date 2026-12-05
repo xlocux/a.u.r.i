@@ -15,10 +15,14 @@ function togglePanel(id) {
   $(other).hidden = true;
   $(id).hidden = !$(id).hidden;
   if (!$("panel").hidden) $("input").focus();
+  if (!$("settings").hidden) onSettingsOpen();
 }
 $("chatBtn").addEventListener("click", () => togglePanel("panel"));
 $("gearBtn").addEventListener("click", () => togglePanel("settings"));
 window.auri.onToggle(() => { $("settings").hidden = true; $("panel").hidden = false; $("input").focus(); });
+window.auri.onSettings(() => { $("panel").hidden = true; $("settings").hidden = false; onSettingsOpen(); });
+$("closeSettings").addEventListener("click", () => { $("settings").hidden = true; });
+window.addEventListener("keydown", (e) => { if (e.key === "Escape") $("settings").hidden = true; });
 
 // Corner of the screen Auri lives in (tray menu > Sposta Auri).
 const setCorner = (c) => { document.body.dataset.corner = c; localStorage.setItem("auri.corner", c); };
@@ -81,3 +85,47 @@ const idle = () => $("panel").hidden && $("settings").hidden;
 const reloadIfIdle = () => { if (pendingReload && idle()) location.reload(); };
 window.auri.onContentUpdated(() => { pendingReload = true; reloadIfIdle(); });
 for (const id of ["chatBtn", "gearBtn"]) $(id).addEventListener("click", () => setTimeout(reloadIfIdle, 0));
+
+// ── Settings window ──
+for (const tab of document.querySelectorAll(".tabs button")) tab.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach((t) => t.classList.toggle("on", t === tab));
+  document.querySelectorAll("#settings section").forEach((s) => { s.hidden = s.dataset.tab !== tab.dataset.tab; });
+});
+for (const b of document.querySelectorAll(".corners button")) b.addEventListener("click", () => setCorner(b.dataset.corner));
+
+async function onSettingsOpen() {
+  const a = await window.auri.autostartGet();
+  $("autostart").checked = a.enabled; $("autostart").disabled = !a.available;
+  $("autostartNote").textContent = a.dev ? "(da sorgente: avvia questo progetto con Electron)" : "";
+  $("reactionsOn").checked = localStorage.getItem("auri.reactions") !== "off";
+  const hk = await window.auri.hotkeyGet();
+  $("hotkey").value = hk;
+  $("hotkeyMsg").textContent = hk ? "" : "Nessuna scorciatoia attiva: quella predefinita è occupata da un altro programma, scegline una.";
+  const d = await window.auri.displaysGet();
+  $("displays").innerHTML = "";
+  for (const m of d.list) {
+    const b = document.createElement("button");
+    b.textContent = m.label; b.className = m.id === d.current ? "on" : "";
+    b.addEventListener("click", async () => { await window.auri.displaysSet(m.id); });
+    $("displays").append(b);
+  }
+  const gags = (window.AuraAvatar?.antics || []).slice().sort();
+  $("gagSelect").innerHTML = gags.map((g) => '<option value="' + g + '">' + g + "</option>").join("");
+}
+$("autostart").addEventListener("change", async () => { $("autostart").checked = await window.auri.autostartSet($("autostart").checked); });
+$("reactionsOn").addEventListener("change", () => localStorage.setItem("auri.reactions", $("reactionsOn").checked ? "on" : "off"));
+$("hotkeyBtn").addEventListener("click", async () => {
+  const ok = await window.auri.hotkeySet($("hotkey").value.trim());
+  $("hotkeyMsg").textContent = ok ? "Fatto." : "Scorciatoia non valida o già in uso.";
+  if (!ok) $("hotkey").value = await window.auri.hotkeyGet();
+});
+$("fnReset").addEventListener("click", async () => { await window.auri.reset(); $("log").textContent = ""; $("fnMsg").textContent = "Conversazione azzerata."; });
+$("fnLogin").addEventListener("click", () => { $("settings").hidden = true; $("panel").hidden = false; $("loginBtn").click(); });
+// A gag plays on the whole screen: close the window first so it is not hidden behind it.
+function playGag(name) {
+  if (!name || !window.AuraAvatar?.antic) return;
+  $("settings").hidden = true;
+  setTimeout(() => window.AuraAvatar.antic(name), 400);
+}
+$("gagRun").addEventListener("click", () => playGag($("gagSelect").value));
+$("gagRandom").addEventListener("click", () => { const l = window.AuraAvatar?.antics || []; playGag(l[Math.floor(Math.random() * l.length)]); });

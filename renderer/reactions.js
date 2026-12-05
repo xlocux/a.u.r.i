@@ -17,7 +17,7 @@
   let last = 0;
 
   window.auri.onFocus(({ proc }) => {
-    if (IGNORE.test(proc) || Date.now() - last < COOLDOWN_MS) return;
+    if (localStorage.getItem("auri.reactions") === "off" || IGNORE.test(proc) || Date.now() - last < COOLDOWN_MS) return;
     const rule = RULES.find((r) => r.re.test(proc));
     if (!rule || Math.random() > 0.6) return;
     last = Date.now();

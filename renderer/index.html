@@ -7,14 +7,55 @@
   <div id="login" hidden><button id="loginBtn">Login DeepSeek</button></div>
   <form id="form"><input id="input" autocomplete="off" placeholder="Scrivi ad Auri…"><button>↵</button></form>
 </div>
-<div id="settings" hidden>
-  <label>Carattere: <b id="levelLabel"></b></label>
-  <input id="level" type="range" min="0" max="4" step="1">
-  <div id="auriVoiceSlot"></div>
-  <label>Repo contenuti extra (gag e frasi)</label>
-  <div class="row"><input id="repo" type="text" placeholder="utente/repo  o  gitlab:gruppo/repo"><input id="ref" type="text" placeholder="tag o commit" style="width:80px"></div>
-  <div class="row"><button id="repoBtn">Salva e aggiorna</button><span id="repoMsg" class="muted"></span></div>
-  <div class="muted">Le gag sono codice JavaScript: usa solo repo di cui ti fidi, meglio con un tag o commit fisso.</div>
+<div id="settings" hidden role="dialog" aria-label="Impostazioni di Auri">
+  <div class="s-head"><b>Impostazioni di Auri</b><button id="closeSettings" title="Chiudi (Esc)">✕</button></div>
+  <div class="tabs">
+    <button data-tab="general" class="on">Generale</button><button data-tab="voice">Voce</button>
+    <button data-tab="content">Contenuti</button><button data-tab="keys">Scorciatoie e funzioni</button>
+  </div>
+  <div class="s-body">
+    <section data-tab="general">
+      <h4>Carattere: <span id="levelLabel"></span></h4>
+      <input id="level" type="range" min="0" max="4" step="1">
+      <div class="scale"><span>Silenziosa</span><span>Tranquilla</span><span>Equilibrata</span><span>Chiacchierona</span><span>Psicopatica</span></div>
+      <h4>Posizione sullo schermo</h4>
+      <div class="row corners"><button data-corner="tl">In alto a sinistra</button><button data-corner="tr">In alto a destra</button><button data-corner="bl">In basso a sinistra</button><button data-corner="br">In basso a destra</button></div>
+      <h4>Monitor</h4>
+      <div class="row" id="displays"></div>
+      <div class="muted">Auri sta su un monitor alla volta: scegli quello su cui lavori.</div>
+      <h4>Comportamento</h4>
+      <label class="check"><input id="autostart" type="checkbox"> Avvia con Windows <span class="muted" id="autostartNote"></span></label>
+      <label class="check"><input id="reactionsOn" type="checkbox"> Commenta i programmi che uso</label>
+    </section>
+    <section data-tab="voice" hidden>
+      <div id="auriVoiceSlot"></div>
+    </section>
+    <section data-tab="content" hidden>
+      <h4>Repo di gag e frasi</h4>
+      <div class="muted">Auri scarica gag e frasi da qui all'avvio e ogni 6 ore. Fai il fork di <b>xlocux/auri-content</b> per personalizzarle.</div>
+      <div class="row"><input id="repo" type="text" placeholder="utente/repo  o  gitlab:gruppo/repo"><input id="ref" type="text" placeholder="tag o commit" style="max-width:130px"></div>
+      <div class="row"><button id="repoBtn">Salva e aggiorna ora</button><span id="repoMsg" class="muted"></span></div>
+      <div class="muted warn">Le gag sono codice JavaScript eseguito in Auri: usa solo repo di cui ti fidi, meglio con un tag o commit fisso.</div>
+    </section>
+    <section data-tab="keys" hidden>
+      <h4>Scorciatoia globale</h4>
+      <div class="row"><input id="hotkey" type="text" placeholder="Control+Alt+A"><button id="hotkeyBtn">Imposta</button><span id="hotkeyMsg" class="muted"></span></div>
+      <div class="muted">Apre la chat da qualsiasi programma. Formato: Control+Alt+A, Shift+F9…</div>
+      <h4>Come si usa Auri</h4>
+      <table class="keys">
+        <tr><td>Scorciatoia globale</td><td>apre la chat</td></tr>
+        <tr><td>Doppio click su Auri</td><td>lancia una gag subito</td></tr>
+        <tr><td>Click ripetuti su Auri</td><td>al quarto di fila fa una scenata</td></tr>
+        <tr><td>Trascina Auri</td><td>si ribella (elastico, scivolosa, pesante, morde)</td></tr>
+        <tr><td>Icona nella tray</td><td>chat, sposta Auri, login DeepSeek, nuova conversazione, esci</td></tr>
+        <tr><td>Esc</td><td>chiude questa finestra</td></tr>
+      </table>
+      <h4>Funzioni</h4>
+      <div class="row"><button id="fnReset">Nuova conversazione</button><button id="fnLogin">Login DeepSeek</button></div>
+      <div class="row"><select id="gagSelect"></select><button id="gagRun">Lancia gag</button><button id="gagRandom">A caso</button></div>
+      <div id="fnMsg" class="muted"></div>
+    </section>
+  </div>
 </div>
 <div id="dock">
   <button id="chatBtn" title="Chat">💬</button><button id="gearBtn" title="Impostazioni">⚙</button>
